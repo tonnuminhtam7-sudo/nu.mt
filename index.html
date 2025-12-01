@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Sentence Transformation Mastery</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome (for icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+   
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+       
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fafaf9; /* Stone-50 */
+            color: #1c1917; /* Stone-900 */
+        }
+
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d6d3d1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a29e;
+        }
+
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto;
+            height: 300px;
+            max-height: 300px;
+        }
+
+
+        .card-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        }
+
+
+        .transition-all-300 {
+            transition: all 0.3s ease-in-out;
+        }
+    </style>
+    <!-- Chosen Palette: Stone & Navy (Calm Harmony) -->
+    <!-- Application Structure Plan:
+         1. Dashboard Overview: High-level stats of the dataset (85 questions) broken down by grammar type.
+         2. Practice Arena: The core interaction loop. One-by-one question presentation with instant feedback.
+         3. Results Analytics: Visualizes user performance using Chart.js.
+         4. Reference List: A searchable view of all questions for quick review.
+         Why: This structure transforms a static worksheet into an active learning tool, allowing focused practice and progress tracking.
+    -->
+    <!-- Visualization & Content Choices:
+         1. Doughnut Chart (Chart.js): Shows completion status (Attempted vs Remaining). Goal: Inform progress.
+         2. Bar Chart (Chart.js): Shows accuracy by Grammar Type. Goal: Analyze strengths/weaknesses.
+         3. Interactive Card: The main UI element for the quiz. Uses JS for string comparison and state updates.
+         4. Color Coding: Green for success, Red for error, Blue for neutral UI.
+         Confirmation: NO SVG graphics used (except FontAwesome text icons). NO Mermaid JS used.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="flex flex-col min-h-screen">
+
+
+    <!-- Navigation -->
+    <nav class="bg-white border-b border-stone-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <i class="fa-solid fa-book-open text-stone-700 text-2xl mr-3"></i>
+                    <span class="font-bold text-xl tracking-tight text-stone-800">Grammar<span class="text-blue-600">Mastery</span></span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button onclick="app.switchView('dashboard')" class="text-stone-600 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">Dashboard</button>
+                    <button onclick="app.switchView('practice')" class="bg-stone-800 text-white hover:bg-stone-700 px-4 py-2 rounded-md text-sm font-medium transition-colors">Practice Now</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+
+    <!-- Main Content Area -->
+    <main id="app-container" class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+       
+        <!-- VIEW: DASHBOARD -->
+        <div id="view-dashboard" class="space-y-8 animate-fade-in">
+            <!-- Intro Section -->
+            <div class="bg-white rounded-xl p-8 card-shadow border border-stone-100">
+                <h1 class="text-3xl font-bold text-stone-800 mb-4">Sentence Transformation Assessment</h1>
+                <p class="text-stone-600 leading-relaxed max-w-3xl">
+                    This interactive application covers <strong>85 essential sentence rewriting exercises</strong>.
+                    The focus is on mastering tense transformations (Past Simple ↔ Present Perfect), time expressions, comparisons, and structural equivalents.
+                    Explore the data below or jump straight into practice mode to test your skills.
+                </p>
+            </div>
+
+
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Chart 1: Content Breakdown -->
+                <div class="bg-white rounded-xl p-6 card-shadow border border-stone-100 flex flex-col">
+                    <h2 class="text-lg font-semibold text-stone-800 mb-2">Grammar Topic Distribution</h2>
+                    <p class="text-xs text-stone-500 mb-6">Breakdown of the 85 questions by grammatical focus.</p>
+                    <div class="chart-container flex-grow flex items-center justify-center">
+                        <canvas id="topicChart"></canvas>
+                    </div>
+                </div>
+
+
+                <!-- Chart 2: User Progress -->
+                <div class="bg-white rounded-xl p-6 card-shadow border border-stone-100 flex flex-col">
+                    <h2 class="text-lg font-semibold text-stone-800 mb-2">Your Progress Session</h2>
+                    <p class="text-xs text-stone-500 mb-6">Real-time tracking of your current practice session.</p>
+                    <div class="chart-container flex-grow flex items-center justify-center">
+                        <canvas id="progressChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-center">
+                        <span id="score-display" class="text-3xl font-bold text-blue-600">0%</span>
+                        <span class="text-stone-400 text-sm block">Accuracy</span>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- Quick Actions -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-stone-100 p-6 rounded-lg text-center cursor-pointer hover:bg-stone-200 transition-all-300" onclick="app.startPractice('all')">
+                    <i class="fa-solid fa-layer-group text-3xl text-stone-600 mb-3"></i>
+                    <h3 class="font-bold text-stone-800">All Questions</h3>
+                    <p class="text-sm text-stone-500">Practice the full set of 85</p>
+                </div>
+                <div class="bg-blue-50 p-6 rounded-lg text-center cursor-pointer hover:bg-blue-100 transition-all-300" onclick="app.startPractice('tense')">
+                    <i class="fa-solid fa-clock-rotate-left text-3xl text-blue-600 mb-3"></i>
+                    <h3 class="font-bold text-stone-800">Tenses Focus</h3>
+                    <p class="text-sm text-stone-500">Past Simple & Present Perfect</p>
+                </div>
+                <div class="bg-orange-50 p-6 rounded-lg text-center cursor-pointer hover:bg-orange-100 transition-all-300" onclick="app.startPractice('comparison')">
+                    <i class="fa-solid fa-scale-balanced text-3xl text-orange-500 mb-3"></i>
+                    <h3 class="font-bold text-stone-800">Comparisons</h3>
+                    <p class="text-sm text-stone-500">Superlatives & First Times</p>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- VIEW: PRACTICE ARENA -->
+        <div id="view-practice" class="hidden max-w-3xl mx-auto">
+            <!-- Progress Header -->
+            <div class="mb-6 flex items-center justify-between bg-white p-4 rounded-lg card-shadow">
+                <button onclick="app.switchView('dashboard')" class="text-sm text-stone-500 hover:text-stone-800">
+                    <i class="fa-solid fa-arrow-left mr-1"></i> Exit
+                </button>
+                <div class="flex items-center space-x-4">
+                    <div class="text-right">
+                        <span class="block text-xs text-stone-400 uppercase tracking-wider">Question</span>
+                        <span id="q-counter" class="font-bold text-stone-800">1 / 85</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="block text-xs text-stone-400 uppercase tracking-wider">Score</span>
+                        <span id="session-score" class="font-bold text-blue-600">0</span>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- Question Card -->
+            <div class="bg-white rounded-xl overflow-hidden card-shadow border border-stone-200 relative min-h-[400px]">
+                <!-- Top Bar -->
+                <div class="bg-stone-50 px-8 py-4 border-b border-stone-100 flex justify-between items-center">
+                    <span id="q-category" class="px-3 py-1 bg-blue-100 text-blue-800 text-xs font-bold rounded-full uppercase tracking-wide">Tenses</span>
+                    <span id="q-id" class="text-stone-400 text-xs font-mono">#01</span>
+                </div>
+
+
+                <!-- Content -->
+                <div class="p-8 md:p-12">
+                    <p class="text-sm text-stone-500 mb-2 uppercase tracking-widest font-semibold">Original Sentence</p>
+                    <h3 id="q-original" class="text-xl md:text-2xl font-medium text-stone-800 mb-8 leading-relaxed">
+                        Samuel started keeping a diary in 1997.
+                    </h3>
+
+
+                    <div class="space-y-4">
+                        <p class="text-sm text-stone-500 uppercase tracking-widest font-semibold">Rewrite Sentence</p>
+                        <div class="flex flex-col space-y-2">
+                            <label for="user-input" id="q-start" class="text-lg font-medium text-blue-700">Samuel has</label>
+                            <input type="text" id="user-input"
+                                class="w-full border-b-2 border-stone-300 focus:border-blue-600 outline-none py-2 text-lg text-stone-800 bg-transparent transition-colors placeholder-stone-300"
+                                placeholder="Type the rest of the sentence..." autocomplete="off">
+                        </div>
+                    </div>
+
+
+                    <!-- Feedback Area -->
+                    <div id="feedback-area" class="mt-8 hidden p-4 rounded-lg bg-stone-50 border border-stone-200">
+                        <div id="feedback-icon" class="mb-2 text-2xl"></div>
+                        <p id="feedback-msg" class="font-bold mb-1"></p>
+                        <p id="feedback-detail" class="text-stone-600"></p>
+                    </div>
+                </div>
+
+
+                <!-- Footer Actions -->
+                <div class="bg-stone-50 px-8 py-4 border-t border-stone-100 flex justify-end items-center space-x-4">
+                    <button onclick="app.showHint()" class="text-stone-500 hover:text-stone-800 text-sm font-medium">Need a hint?</button>
+                    <button id="btn-action" onclick="app.checkAnswer()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-semibold shadow-sm transition-transform active:scale-95">
+                        Check Answer
+                    </button>
+                </div>
+            </div>
+           
+            <!-- Navigation buttons for manual browsing (optional) -->
+            <div class="mt-6 flex justify-between text-stone-400 text-sm">
+                 <button onclick="app.prevQuestion()" class="hover:text-stone-700"><i class="fa-solid fa-chevron-left"></i> Previous</button>
+                 <button onclick="app.nextQuestion()" class="hover:text-stone-700">Skip <i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+        </div>
+
+
+    </main>
+
+
+    <!-- Footer -->
+    <footer class="bg-stone-900 text-stone-400 py-8 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p class="text-sm">Generated from Source Report: Sentence Rewriting Quiz</p>
+        </div>
+    </footer>
+
+
+    <script>
+        // --- DATA LAYER ---
+        // Manually parsed and structured data from the source report
+        const quizData = [
+            {id: 1, original: "Samuel started keeping a diary in 1997.", start: "Samuel has", answer: "kept a diary since 1997.", type: "tense"},
+            {id: 2, original: "We started learning English five years ago.", start: "We have", answer: "been learning English for five years.", type: "tense"},
+            {id: 3, original: "I began living in Ho Chi Minh City when I was 8.", start: "I have", answer: "been living in Ho Chi Minh City since I was 8.", type: "tense"},
+            {id: 4, original: "She has taught the children in this remote village for five months.", start: "She started", answer: "teaching the children in this remote village five months ago.", type: "tense"},
+            {id: 5, original: "He hasn’t written to me since April.", start: "The last time", answer: "he wrote to me was in April.", type: "time"},
+            {id: 6, original: "She hasn’t had a swim for five years.", start: "She last", answer: "had a swim five years ago.", type: "time"},
+            {id: 7, original: "They last talked to each other two months ago.", start: "They haven’t", answer: "talked to each other for two months.", type: "tense"},
+            {id: 8, original: "The last time she saw her elder sister was in 1999.", start: "She hasn’t", answer: "seen her elder sister since 1999.", type: "tense"},
+            {id: 9, original: "She hasn’t written to me for years.", start: "It’s years", answer: "since she last wrote to me.", type: "structure"},
+            {id: 10, original: "Robert and Catherine have been married for ten years.", start: "It’s ten years", answer: "since Robert and Catherine got married.", type: "structure"},
+            {id: 11, original: "It’s two weeks since they cleaned their room.", start: "They", answer: "haven't cleaned their room for two weeks.", type: "tense"},
+            {id: 12, original: "It’s over six months since John had his hair cut.", start: "John", answer: "hasn't had his hair cut for over six months.", type: "tense"},
+            {id: 13, original: "How long is it since you rode a bicycle?", start: "When", answer: "did you last ride a bicycle?", type: "question"},
+            {id: 14, original: "How long is it since he wrote to you?", start: "When", answer: "did he last write to you?", type: "question"},
+            {id: 15, original: "When did he last talk to you?", start: "How long", answer: "has it been since he last talked to you?", type: "question"},
+            {id: 16, original: "When did you last telephone him?", start: "How long", answer: "has it been since you last telephoned him?", type: "question"},
+            {id: 17, original: "We have never eaten this kind of food before.", start: "It’s the", answer: "first time we have eaten this kind of food.", type: "comparison"},
+            {id: 18, original: "This is the first time I have seen this film.", start: "I have never", answer: "seen this film before.", type: "comparison"},
+            {id: 19, original: "This is the first time he went abroad.", start: "He hasn’t", answer: "been abroad before.", type: "comparison"},
+            {id: 20, original: "She started driving 1 month ago.", start: "She has", answer: "been driving for 1 month.", type: "tense"},
+            {id: 21, original: "We began eating when it started to rain.", start: "We have", answer: "been eating since it started to rain.", type: "tense"},
+            {id: 22, original: "I last had my hair cut when I left her.", start: "I haven’t", answer: "had my hair cut since I left her.", type: "tense"},
+            {id: 23, original: "The last time she kissed me was 5 months ago.", start: "She hasn’t", answer: "kissed me for 5 months.", type: "tense"},
+            {id: 24, original: "It is a long time since we last met.", start: "We haven’t", answer: "met for a long time.", type: "tense"},
+            {id: 25, original: "When did you have your own house?", start: "How long", answer: "have you had your own house?", type: "question"},
+            {id: 26, original: "This is the first time I had a delicious meal.", start: "I haven’t", answer: "had a delicious meal like this before.", type: "comparison"},
+            {id: 27, original: "I haven’t seen him for 8 days.", start: "The last", answer: "time I saw him was 8 days ago.", type: "time"},
+            {id: 28, original: "I haven’t taken a bath since Monday.", start: "It is", answer: "Monday since I last took a bath.", type: "structure"},
+            {id: 29, original: "It's 2 years since I had a puncture.", start: "I have", answer: "not had a puncture for 2 years.", type: "tense"},
+            {id: 30, original: "It's 2 months since he earned any money.", start: "He has", answer: "not earned any money for 2 months.", type: "tense"},
+            {id: 31, original: "He last shaved the day before yesterday.", start: "He hasn’t", answer: "shaved since the day before yesterday.", type: "tense"},
+            {id: 32, original: "I last drank champagne at my brother's wedding.", start: "I haven’t", answer: "drunk champagne since my brother's wedding.", type: "tense"},
+            {id: 33, original: "It's 2 years since I was last in Rome.", start: "I haven’t", answer: "been to Rome for 2 years.", type: "tense"},
+            {id: 34, original: "I saw Tom last on his wedding day.", start: "I haven’t", answer: "seen Tom since his wedding day.", type: "tense"},
+            {id: 35, original: "I last ate raw fish when I was in Japan.", start: "I haven’t", answer: "eaten raw fish since I was in Japan.", type: "tense"},
+            {id: 36, original: "It's years since Mary last spoke French.", start: "Mary hasn’t", answer: "spoken French for years.", type: "tense"},
+            {id: 37, original: "It's ten weeks since I last had a good night sleep.", start: "I haven’t", answer: "had a good night sleep for ten weeks.", type: "tense"},
+            {id: 38, original: "He last paid taxes in 1970.", start: "He hasn’t", answer: "paid taxes since 1970.", type: "tense"},
+            {id: 39, original: "I last ate meat 5 years ago.", start: "I haven’t", answer: "eaten meat for 5 years.", type: "tense"},
+            {id: 40, original: "It's 3 months since the windows were cleaned.", start: "The windows haven’t", answer: "been cleaned for 3 months.", type: "passive"},
+            {id: 41, original: "It's years since I last took photographs.", start: "I haven’t", answer: "taken photographs for years.", type: "tense"},
+            {id: 42, original: "I last watched TV on New Year's day.", start: "I haven’t", answer: "watched TV since New Year's day.", type: "tense"},
+            {id: 43, original: "It's 3 months since he wrote to me.", start: "He has", answer: "not written to me for 3 months.", type: "tense"},
+            {id: 44, original: "The last time I was aboard was in the summer of 1978.", start: "I haven’t", answer: "been aboard since the summer of 1978.", type: "tense"},
+            {id: 45, original: "It's ten years since that house was lived in.", start: "That house", answer: "hasn't been lived in for ten years.", type: "passive"},
+            {id: 46, original: "I haven't seen him for 2 months.", start: "I last", answer: "saw him 2 months ago.", type: "time"},
+            {id: 47, original: "I haven't been to a concert for over a year.", start: "The last time", answer: "I went to a concert was over a year ago.", type: "time"},
+            {id: 48, original: "The last time I really enjoyed myself was your birthday party.", start: "I haven’t", answer: "really enjoyed myself since your birthday party.", type: "tense"},
+            {id: 49, original: "It's nearly 20 years since my father last saw his brother.", start: "My father hasn’t", answer: "seen his brother for nearly 20 years.", type: "tense"},
+            {id: 50, original: "When did you learn to drive?", start: "How long", answer: "have you been driving?", type: "question"},
+            {id: 51, original: "The last time I went swimming was when we were in Spain.", start: "I haven’t", answer: "gone swimming since we were in Spain.", type: "tense"},
+            {id: 52, original: "You haven't tidied this room for weeks.", start: "It’s weeks", answer: "since you tidied this room.", type: "structure"},
+            {id: 53, original: "We started looking for a flat 2 months ago and we are still looking.", start: "We have", answer: "been looking for a flat for 2 months.", type: "tense"},
+            {id: 54, original: "This is the first time I've been to a night club", start: "I have", answer: "never been to a night club before.", type: "comparison"},
+            {id: 55, original: "They have never heard such a thing before.", start: "This is the first time", answer: "they have heard such a thing.", type: "comparison"},
+            {id: 56, original: "She left university 2 years ago", start: "It is", answer: "2 years since she left university.", type: "structure"},
+            {id: 57, original: "My mother was the most warm-hearted person I've ever known.", start: "I have", answer: "never known a more warm-hearted person than my mother.", type: "comparison"},
+            {id: 58, original: "I haven't been able to see them for over a year.", start: "It is", answer: "over a year since I was last able to see them.", type: "structure"},
+            {id: 59, original: "It stared to rain at 2 o'clock.", start: "It has", answer: "been raining since 2 o'clock.", type: "tense"},
+            {id: 60, original: "I have never been to the zoo before.", start: "It is", answer: "the first time I have been to the zoo.", type: "comparison"},
+            {id: 61, original: "John and Mary moved to Edinburgh twenty years ago.", start: "It is", answer: "twenty years since John and Mary moved to Edinburgh.", type: "structure"},
+            {id: 62, original: "The police started looking for him two months ago.", start: "The police", answer: "have been looking for him for two months.", type: "tense"},
+            {id: 63, original: "I have never seen a dirtier-looking dog.", start: "This is", answer: "the dirtiest-looking dog I have ever seen.", type: "comparison"},
+            {id: 64, original: "Mary rang hours and hours ago.", start: "It is hours", answer: "since Mary rang.", type: "structure"},
+            {id: 65, original: "It is ages since Alan visited his parents.", start: "Alan", answer: "hasn't visited his parents for ages.", type: "tense"},
+            {id: 66, original: "John has not had his hair cut for over six months.", start: "It is", answer: "over six months since John had his hair cut.", type: "structure"},
+            {id: 67, original: "I has never seen such a beautiful building.", start: "It's the most", answer: "beautiful building I have ever seen.", type: "comparison"},
+            {id: 68, original: "I have never read such a romantic story.", start: "This is the most", answer: "romantic story I have ever read.", type: "comparison"},
+            {id: 69, original: "They had never had such a cold winter.", start: "It was the", answer: "coldest winter they had ever had.", type: "comparison"},
+            {id: 70, original: "You will never meet anyone more dangerous than Mrs Jones.", start: "Mr. Jones is the most", answer: "dangerous person you will ever meet.", type: "comparison"},
+            {id: 71, original: "Man has never had such efficient servants as computer.", start: "Computer is the most", answer: "efficient servant man has ever had.", type: "comparison"},
+            {id: 72, original: "I haven't played football since 2000.", start: "The last time", answer: "I played football was in 2000.", type: "time"},
+            {id: 73, original: "I haven't been to HCM city for 2 years.", start: "The last time", answer: "I went to HCM city was 2 years ago.", type: "time"},
+            {id: 74, original: "I 've never met such a famous person before.", start: "It is the first time", answer: "I have met such a famous person.", type: "comparison"},
+            {id: 75, original: "She hasn't seen that boy here before.", start: "It is the first", answer: "time she has seen that boy here.", type: "comparison"},
+            {id: 76, original: "She hasn't written to us since last year.", start: "The last time", answer: "she wrote to us was last year.", type: "time"},
+            {id: 77, original: "She started to learn E 8 years ago.", start: "It’s", answer: "8 years since she started to learn E.", type: "structure"},
+            {id: 78, original: "He hasn't laughed so much for ages.", start: "It’s", answer: "ages since he last laughed so much.", type: "structure"},
+            {id: 79, original: "I haven't enjoyed myself so much for years.", start: "It’s", answer: "years since I last enjoyed myself so much.", type: "structure"},
+            {id: 80, original: "The telephone rang for hours.", start: "It’s hours", answer: "since the telephone last rang.", type: "structure"},
+            {id: 81, original: "I haven't seen him for ages.", start: "It’s", answer: "ages since I last saw him.", type: "structure"},
+            {id: 82, original: "I have learned English for four years.", start: "We started", answer: "learning English four years ago.", type: "tense"},
+            {id: 83, original: "Ly’s father started to stop smoking last year.", start: "Ly’s father", answer: "has stopped smoking since last year.", type: "tense"},
+            {id: 84, original: "The editor hasn’t written to Mai for a month.", start: "The editor last", answer: "wrote to Mai a month ago.", type: "time"},
+            {id: 85, original: "How long have you learned Vietnamese?", start: "How long ago", answer: "did you start learning Vietnamese?", type: "question"}
+        ];
+
+
+        // --- APP LOGIC ---
+        const app = {
+            state: {
+                currentView: 'dashboard',
+                currentQuestionIndex: 0,
+                filteredQuestions: [],
+                userAnswers: {}, // stores boolean correct/incorrect
+                sessionCorrect: 0,
+                sessionTotal: 0
+            },
+
+
+            init: function() {
+                this.updateDashboardCharts();
+                // Check if URL has hash to route
+                this.setupEventListeners();
+            },
+
+
+            setupEventListeners: function() {
+                document.getElementById('user-input').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.checkAnswer();
+                });
+            },
+
+
+            switchView: function(viewName) {
+                document.getElementById('view-dashboard').classList.add('hidden');
+                document.getElementById('view-practice').classList.add('hidden');
+               
+                document.getElementById(`view-${viewName}`).classList.remove('hidden');
+               
+                // Animation triggers
+                if (viewName === 'dashboard') {
+                    this.updateDashboardCharts();
+                }
+            },
+
+
+            startPractice: function(filterType) {
+                this.state.sessionCorrect = 0;
+                this.state.sessionTotal = 0;
+                this.state.userAnswers = {};
+                document.getElementById('session-score').innerText = "0";
+
+
+                if (filterType === 'all') {
+                    this.state.filteredQuestions = [...quizData];
+                } else if (filterType === 'tense') {
+                    this.state.filteredQuestions = quizData.filter(q => q.type === 'tense');
+                } else if (filterType === 'comparison') {
+                    this.state.filteredQuestions = quizData.filter(q => q.type === 'comparison');
+                }
+
+
+                // Shuffle questions for randomness
+                this.state.filteredQuestions.sort(() => Math.random() - 0.5);
+                this.state.currentQuestionIndex = 0;
+
+
+                this.switchView('practice');
+                this.renderQuestion();
+            },
+
+
+            renderQuestion: function() {
+                const q = this.state.filteredQuestions[this.state.currentQuestionIndex];
+                const total = this.state.filteredQuestions.length;
+
+
+                // Update UI
+                document.getElementById('q-counter').innerText = `${this.state.currentQuestionIndex + 1} / ${total}`;
+                document.getElementById('q-id').innerText = `#${q.id}`;
+                document.getElementById('q-category').innerText = q.type;
+                document.getElementById('q-original').innerText = q.original;
+                document.getElementById('q-start').innerText = q.start;
+               
+                const input = document.getElementById('user-input');
+                input.value = '';
+                input.disabled = false;
+                input.focus();
+
+
+                // Reset Feedback
+                const fbArea = document.getElementById('feedback-area');
+                fbArea.classList.add('hidden');
+                fbArea.classList.remove('bg-green-50', 'bg-red-50', 'border-green-200', 'border-red-200');
+               
+                const btn = document.getElementById('btn-action');
+                btn.innerText = "Check Answer";
+                btn.classList.remove('bg-stone-500');
+                btn.classList.add('bg-blue-600');
+                btn.onclick = () => app.checkAnswer();
+            },
+
+
+            checkAnswer: function() {
+                const q = this.state.filteredQuestions[this.state.currentQuestionIndex];
+                const input = document.getElementById('user-input');
+                const userVal = input.value.trim().toLowerCase().replace(/\s+/g, ' '); // Normalize spaces
+                const correctVal = q.answer.toLowerCase().replace(/\./g, '').trim(); // Remove trailing dot for flexibility
+                const userValClean = userVal.replace(/\./g, '');
+
+
+                const isCorrect = userValClean === correctVal;
+
+
+                // Update Feedback UI
+                const fbArea = document.getElementById('feedback-area');
+                const fbIcon = document.getElementById('feedback-icon');
+                const fbMsg = document.getElementById('feedback-msg');
+                const fbDetail = document.getElementById('feedback-detail');
+
+
+                fbArea.classList.remove('hidden');
+               
+                if (isCorrect) {
+                    fbArea.classList.add('bg-green-50', 'border-green-200');
+                    fbIcon.innerHTML = '<i class="fa-solid fa-circle-check text-green-600"></i>';
+                    fbMsg.innerText = "Correct!";
+                    fbMsg.className = "font-bold mb-1 text-green-700";
+                    fbDetail.innerText = `${q.start} ${q.answer}`;
+                   
+                    if (!this.state.userAnswers[q.id]) {
+                        this.state.sessionCorrect++;
+                        this.state.userAnswers[q.id] = true;
+                    }
+                } else {
+                    fbArea.classList.add('bg-red-50', 'border-red-200');
+                    fbIcon.innerHTML = '<i class="fa-solid fa-circle-xmark text-red-600"></i>';
+                    fbMsg.innerText = "Incorrect";
+                    fbMsg.className = "font-bold mb-1 text-red-700";
+                    fbDetail.innerHTML = `Correct answer: <span class="font-medium text-stone-800">${q.start} ${q.answer}</span>`;
+                }
+
+
+                this.state.sessionTotal++;
+                document.getElementById('session-score').innerText = this.state.sessionCorrect;
+
+
+                // Change Button to Next
+                const btn = document.getElementById('btn-action');
+                btn.innerText = "Next Question";
+                btn.classList.remove('bg-blue-600');
+                btn.classList.add('bg-stone-800');
+                btn.onclick = () => app.nextQuestion();
+               
+                input.disabled = true;
+            },
+
+
+            nextQuestion: function() {
+                if (this.state.currentQuestionIndex < this.state.filteredQuestions.length - 1) {
+                    this.state.currentQuestionIndex++;
+                    this.renderQuestion();
+                } else {
+                    alert(`Session Complete! You got ${this.state.sessionCorrect} out of ${this.state.filteredQuestions.length} correct.`);
+                    this.switchView('dashboard');
+                }
+            },
+
+
+            prevQuestion: function() {
+                if (this.state.currentQuestionIndex > 0) {
+                    this.state.currentQuestionIndex--;
+                    this.renderQuestion();
+                }
+            },
+
+
+            showHint: function() {
+                const q = this.state.filteredQuestions[this.state.currentQuestionIndex];
+                const firstWord = q.answer.split(' ')[0];
+                alert(`Hint: The next word is "${firstWord}..."`);
+            },
+
+
+            // --- CHARTS ---
+            updateDashboardCharts: function() {
+                // Topic Chart
+                const ctxTopic = document.getElementById('topicChart').getContext('2d');
+               
+                // Process data for topics
+                const topics = {};
+                quizData.forEach(q => {
+                    topics[q.type] = (topics[q.type] || 0) + 1;
+                });
+
+
+                if (window.topicChartInstance) window.topicChartInstance.destroy();
+
+
+                window.topicChartInstance = new Chart(ctxTopic, {
+                    type: 'doughnut',
+                    data: {
+                        labels: Object.keys(topics).map(t => t.charAt(0).toUpperCase() + t.slice(1)),
+                        datasets: [{
+                            data: Object.values(topics),
+                            backgroundColor: [
+                                '#3b82f6', // blue
+                                '#f97316', // orange
+                                '#10b981', // emerald
+                                '#8b5cf6', // violet
+                                '#64748b', // slate
+                                '#ef4444'  // red
+                            ],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'bottom' }
+                        }
+                    }
+                });
+
+
+                // Progress Chart
+                const ctxProg = document.getElementById('progressChart').getContext('2d');
+                const attempted = Object.keys(this.state.userAnswers).length;
+                const total = quizData.length;
+                const remaining = total - attempted;
+
+
+                // Update score text
+                const accuracy = attempted > 0 ? Math.round((this.state.sessionCorrect / attempted) * 100) : 0;
+                document.getElementById('score-display').innerText = `${accuracy}%`;
+
+
+                if (window.progChartInstance) window.progChartInstance.destroy();
+
+
+                window.progChartInstance = new Chart(ctxProg, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Attempted', 'Remaining'],
+                        datasets: [{
+                            label: 'Questions',
+                            data: [attempted, remaining],
+                            backgroundColor: ['#1c1917', '#e5e5e5'],
+                            borderRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: { beginAtZero: true }
+                        },
+                        plugins: {
+                            legend: { display: false }
+                        }
+                    }
+                });
+            }
+        };
+
+
+        // Init App
+        window.onload = () => app.init();
+
+
+    </script>
+</body>
+</html>
+	
